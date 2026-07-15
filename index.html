@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tiny Diary</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="top-bar">
+        <div>
+          <p class="date-chip" id="todayLabel"></p>
+          <h1>Tiny Diary</h1>
+        </div>
+        <button class="icon-button" id="searchToggle" type="button" aria-label="ค้นหา">
+          <span aria-hidden="true">⌕</span>
+        </button>
+      </header>
+
+      <section class="search-panel is-hidden" id="searchPanel" aria-label="ค้นหา">
+        <input id="searchInput" type="search" placeholder="ค้นหาบันทึกหรือสถานที่" />
+      </section>
+
+      <section class="view is-active" id="timelineView" aria-label="Timeline">
+        <div class="section-heading">
+          <h2>Timeline</h2>
+          <span id="entryCount"></span>
+        </div>
+        <div class="entry-list" id="entryList"></div>
+      </section>
+
+      <section class="view" id="calendarView" aria-label="Calendar">
+        <div class="calendar-top">
+          <button class="icon-button" id="prevMonth" type="button" aria-label="เดือนก่อนหน้า">‹</button>
+          <h2 id="monthLabel"></h2>
+          <button class="icon-button" id="nextMonth" type="button" aria-label="เดือนถัดไป">›</button>
+        </div>
+        <div class="weekday-row" aria-hidden="true">
+          <span>จ</span>
+          <span>อ</span>
+          <span>พ</span>
+          <span>พฤ</span>
+          <span>ศ</span>
+          <span>ส</span>
+          <span>อา</span>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+        <div class="day-entries" id="dayEntries"></div>
+      </section>
+
+      <section class="view" id="backupView" aria-label="Backup">
+        <div class="backup-panel">
+          <h2>Backup</h2>
+          <p class="backup-status" id="backupStatus"></p>
+          <div class="backup-actions">
+            <button class="primary-action" id="exportBackup" type="button">Export JSON</button>
+            <label class="secondary-action" for="importBackup">Import JSON</label>
+            <input id="importBackup" class="file-input" type="file" accept="application/json" />
+          </div>
+        </div>
+      </section>
+
+      <nav class="bottom-nav" aria-label="Main">
+        <button class="nav-item is-active" data-view="timeline" type="button">
+          <span aria-hidden="true">◷</span>
+          <span>Timeline</span>
+        </button>
+        <button class="nav-item" data-view="calendar" type="button">
+          <span aria-hidden="true">□</span>
+          <span>Calendar</span>
+        </button>
+        <button class="nav-item" data-view="backup" type="button">
+          <span aria-hidden="true">⇪</span>
+          <span>Backup</span>
+        </button>
+      </nav>
+
+      <button class="fab" id="newEntry" type="button" aria-label="เพิ่มบันทึก">+</button>
+    </main>
+
+    <dialog class="entry-dialog" id="entryDialog">
+      <form method="dialog" class="entry-form" id="entryForm">
+        <header class="dialog-bar">
+          <button class="icon-button" id="closeDialog" value="cancel" type="button" aria-label="ปิด">×</button>
+          <h2 id="dialogTitle">New Entry</h2>
+          <button class="save-button" id="saveEntry" value="default" type="submit">Save</button>
+        </header>
+
+        <p class="entry-time" id="entryTime"></p>
+
+        <label class="field">
+          <span>บันทึก</span>
+          <textarea id="entryText" rows="8" placeholder="วันนี้..."></textarea>
+        </label>
+        <div class="counter-row">
+          <span id="counterText">0 / 500</span>
+          <span id="counterHint"></span>
+        </div>
+
+        <label class="field">
+          <span>สถานที่</span>
+          <input id="entryLocation" type="text" placeholder="เช่น บ้าน, คาเฟ่, เชียงใหม่" />
+        </label>
+
+        <section class="photo-section" aria-label="Photos">
+          <div class="photo-header">
+            <span>Photos</span>
+            <label class="photo-add" for="photoInput">+ Add</label>
+          </div>
+          <input id="photoInput" class="file-input" type="file" accept="image/*" multiple />
+          <div class="photo-preview" id="photoPreview"></div>
+        </section>
+      </form>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>
