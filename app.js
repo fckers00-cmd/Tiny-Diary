@@ -42,6 +42,7 @@ const el = {
   useGps: document.querySelector("#useGps"),
   locationStatus: document.querySelector("#locationStatus"),
   locationSuggestion: document.querySelector("#locationSuggestion"),
+  cameraInput: document.querySelector("#cameraInput"),
   photoInput: document.querySelector("#photoInput"),
   photoPreview: document.querySelector("#photoPreview"),
   monthLabel: document.querySelector("#monthLabel"),
@@ -89,6 +90,7 @@ function bindEvents() {
   el.entryText.addEventListener("input", updateWordCounter);
   el.entryLocation.addEventListener("input", renderLocationSuggestion);
   el.useGps.addEventListener("click", handleUseGps);
+  el.cameraInput.addEventListener("change", handlePhotoInput);
   el.photoInput.addEventListener("change", handlePhotoInput);
 
   el.prevMonth.addEventListener("click", () => {
@@ -249,6 +251,7 @@ function openEntryDialog(entryId = null) {
   el.entryTime.textContent = formatFullDate(entry ? new Date(entry.createdAt) : new Date());
   el.entryText.value = entry?.text || "";
   el.entryLocation.value = entry?.location || "";
+  el.cameraInput.value = "";
   el.photoInput.value = "";
   renderPhotoPreview();
   renderLocationStatus();
@@ -387,6 +390,7 @@ async function handlePhotoInput(event) {
       dataUrl,
     });
   }
+  event.target.value = "";
   renderPhotoPreview();
 }
 

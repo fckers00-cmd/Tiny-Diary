@@ -111,8 +111,12 @@
         <section class="photo-section" aria-label="Photos">
           <div class="photo-header">
             <span>Photos</span>
-            <label class="photo-add" for="photoInput">+ Add</label>
+            <div class="photo-actions">
+              <label class="photo-add" for="cameraInput">ถ่ายรูป</label>
+              <label class="photo-add" for="photoInput">+ เลือกรูป</label>
+            </div>
           </div>
+          <input id="cameraInput" class="file-input" type="file" accept="image/*" capture="environment" />
           <input id="photoInput" class="file-input" type="file" accept="image/*" multiple />
           <div class="photo-preview" id="photoPreview"></div>
         </section>

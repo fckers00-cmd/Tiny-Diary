@@ -521,6 +521,13 @@ h2 {
   font-weight: 800;
 }
 
+.photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
 .photo-add {
   min-height: 38px;
   padding: 0 14px;
