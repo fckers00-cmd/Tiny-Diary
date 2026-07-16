@@ -137,7 +137,8 @@ h2 {
 .section-heading span,
 .backup-status,
 .counter-row,
-.entry-time {
+.entry-time,
+.location-status {
   color: var(--muted);
   font-size: 0.86rem;
 }
@@ -398,6 +399,43 @@ h2 {
   border: 1px solid var(--line);
   background: #fff;
   color: var(--ink);
+}
+
+.location-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: center;
+  margin-top: -10px;
+}
+
+.compact-action {
+  min-height: 38px;
+  padding: 0 14px;
+}
+
+.location-status {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.location-suggestion {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+  margin-top: -8px;
+  padding: 10px;
+  border: 1px solid rgba(92, 116, 87, 0.28);
+  border-radius: 8px;
+  background: rgba(92, 116, 87, 0.08);
+  color: var(--green);
+  font-size: 0.86rem;
+  font-weight: 750;
+}
+
+.location-suggestion.is-hidden {
+  display: none;
 }
 
 .entry-dialog {

@@ -7,6 +7,8 @@ const state = {
   view: "timeline",
   editingId: null,
   draftPhotos: [],
+  draftCoords: null,
+  draftLocationSuggestion: null,
   currentMonth: startOfMonth(new Date()),
   selectedDateKey: toDateKey(new Date()),
   search: "",
@@ -37,6 +39,9 @@ const el = {
   counterHint: document.querySelector("#counterHint"),
   counterRow: document.querySelector(".counter-row"),
   entryLocation: document.querySelector("#entryLocation"),
+  useGps: document.querySelector("#useGps"),
+  locationStatus: document.querySelector("#locationStatus"),
+  locationSuggestion: document.querySelector("#locationSuggestion"),
   photoInput: document.querySelector("#photoInput"),
   photoPreview: document.querySelector("#photoPreview"),
   monthLabel: document.querySelector("#monthLabel"),
@@ -82,6 +87,8 @@ function bindEvents() {
   el.closeDialog.addEventListener("click", closeEntryDialog);
   el.form.addEventListener("submit", saveDraft);
   el.entryText.addEventListener("input", updateWordCounter);
+  el.entryLocation.addEventListener("input", renderLocationSuggestion);
+  el.useGps.addEventListener("click", handleUseGps);
   el.photoInput.addEventListener("change", handlePhotoInput);
 
   el.prevMonth.addEventListener("click", () => {
@@ -181,7 +188,8 @@ function renderCalendar() {
 
 function renderBackup() {
   const photoCount = state.entries.reduce((total, entry) => total + entry.photos.length, 0);
-  el.backupStatus.textContent = `${state.entries.length} บันทึก · ${photoCount} รูป`;
+  const gpsCount = state.entries.filter((entry) => entry.coords).length;
+  el.backupStatus.textContent = `${state.entries.length} บันทึก · ${photoCount} รูป · ${gpsCount} GPS`;
 }
 
 function createEntryCard(entry) {
@@ -200,9 +208,10 @@ function createEntryCard(entry) {
   const time = document.createElement("span");
   time.textContent = formatTime(new Date(entry.createdAt));
   meta.appendChild(time);
-  if (entry.location) {
+  const locationLabel = entry.location || formatCoordsShort(entry.coords);
+  if (locationLabel) {
     const location = document.createElement("span");
-    location.textContent = `· ${entry.location}`;
+    location.textContent = `· ${locationLabel}`;
     meta.appendChild(location);
   }
 
@@ -233,6 +242,8 @@ function openEntryDialog(entryId = null) {
   const entry = state.entries.find((item) => item.id === entryId);
   state.editingId = entryId;
   state.draftPhotos = entry ? structuredClone(entry.photos) : [];
+  state.draftCoords = entry?.coords ? structuredClone(entry.coords) : null;
+  state.draftLocationSuggestion = null;
 
   el.dialogTitle.textContent = entry ? "Edit Entry" : "New Entry";
   el.entryTime.textContent = formatFullDate(entry ? new Date(entry.createdAt) : new Date());
@@ -240,6 +251,8 @@ function openEntryDialog(entryId = null) {
   el.entryLocation.value = entry?.location || "";
   el.photoInput.value = "";
   renderPhotoPreview();
+  renderLocationStatus();
+  renderLocationSuggestion();
   updateWordCounter();
   el.dialog.showModal();
   requestAnimationFrame(() => el.entryText.focus());
@@ -249,6 +262,8 @@ function closeEntryDialog() {
   el.dialog.close();
   state.editingId = null;
   state.draftPhotos = [];
+  state.draftCoords = null;
+  state.draftLocationSuggestion = null;
 }
 
 function saveDraft(event) {
@@ -272,6 +287,7 @@ function saveDraft(event) {
     createdAt: existing?.createdAt || new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     location: el.entryLocation.value.trim(),
+    coords: state.draftCoords,
     photos: state.draftPhotos,
   };
 
@@ -292,6 +308,72 @@ function updateWordCounter() {
   el.counterRow.classList.toggle("is-warning", words > 300);
   el.counterHint.textContent = words > WORD_LIMIT ? "เกินขีดจำกัด" : words > 300 ? "ใกล้เต็มแล้ว" : "";
   el.saveEntry.disabled = words > WORD_LIMIT;
+}
+
+function handleUseGps() {
+  if (!("geolocation" in navigator)) {
+    el.locationStatus.textContent = "เครื่องนี้ไม่รองรับ GPS";
+    return;
+  }
+
+  el.useGps.disabled = true;
+  el.locationStatus.textContent = "กำลังอ่านตำแหน่ง...";
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      state.draftCoords = {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        accuracy: Math.round(position.coords.accuracy),
+        capturedAt: new Date().toISOString(),
+      };
+      state.draftLocationSuggestion = findNearbyNamedLocation(state.draftCoords);
+      el.useGps.disabled = false;
+      renderLocationStatus();
+      renderLocationSuggestion();
+    },
+    (error) => {
+      state.draftLocationSuggestion = null;
+      el.useGps.disabled = false;
+      el.locationStatus.textContent = gpsErrorMessage(error);
+      renderLocationSuggestion();
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 60000,
+    },
+  );
+}
+
+function renderLocationStatus() {
+  el.locationStatus.textContent = state.draftCoords ? formatCoordsDetail(state.draftCoords) : "ยังไม่ได้ใช้ GPS";
+}
+
+function renderLocationSuggestion() {
+  const suggestion = state.draftLocationSuggestion;
+  const hasTypedLocation = el.entryLocation.value.trim().length > 0;
+
+  el.locationSuggestion.innerHTML = "";
+  if (!suggestion || hasTypedLocation) {
+    el.locationSuggestion.classList.add("is-hidden");
+    return;
+  }
+
+  const label = document.createElement("span");
+  label.textContent = `ใกล้กับ ${suggestion.name} · ${Math.round(suggestion.distance)}m`;
+
+  const button = document.createElement("button");
+  button.className = "secondary-action compact-action";
+  button.type = "button";
+  button.textContent = "ใช้ชื่อนี้";
+  button.addEventListener("click", () => {
+    el.entryLocation.value = suggestion.name;
+    renderLocationSuggestion();
+  });
+
+  el.locationSuggestion.append(label, button);
+  el.locationSuggestion.classList.remove("is-hidden");
 }
 
 async function handlePhotoInput(event) {
@@ -401,6 +483,7 @@ function normalizeEntry(entry) {
     createdAt: entry.createdAt || new Date().toISOString(),
     updatedAt: entry.updatedAt || entry.createdAt || new Date().toISOString(),
     location: entry.location || "",
+    coords: normalizeCoords(entry.coords),
     photos: Array.isArray(entry.photos) ? entry.photos : [],
   };
 }
@@ -410,8 +493,52 @@ function getFilteredEntries() {
   const entries = [...state.entries].sort(sortNewest);
   if (!query) return entries;
   return entries.filter((entry) => {
-    return `${entry.text} ${entry.location}`.toLowerCase().includes(query);
+    return `${entry.text} ${entry.location} ${formatCoordsShort(entry.coords)}`.toLowerCase().includes(query);
   });
+}
+
+function normalizeCoords(coords) {
+  if (!coords || typeof coords !== "object") return null;
+  const latitude = Number(coords.latitude);
+  const longitude = Number(coords.longitude);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+  return {
+    latitude,
+    longitude,
+    accuracy: Number.isFinite(Number(coords.accuracy)) ? Number(coords.accuracy) : null,
+    capturedAt: coords.capturedAt || null,
+  };
+}
+
+function findNearbyNamedLocation(coords) {
+  if (!coords) return null;
+
+  return state.entries
+    .filter((entry) => entry.id !== state.editingId)
+    .filter((entry) => entry.coords && entry.location.trim())
+    .map((entry) => ({
+      name: entry.location.trim(),
+      distance: distanceInMeters(coords, entry.coords),
+      createdAt: entry.createdAt,
+    }))
+    .filter((match) => match.distance <= 100)
+    .sort((a, b) => a.distance - b.distance || new Date(b.createdAt) - new Date(a.createdAt))[0] || null;
+}
+
+function distanceInMeters(a, b) {
+  const radius = 6371000;
+  const lat1 = toRadians(a.latitude);
+  const lat2 = toRadians(b.latitude);
+  const deltaLat = toRadians(b.latitude - a.latitude);
+  const deltaLng = toRadians(b.longitude - a.longitude);
+  const haversine =
+    Math.sin(deltaLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLng / 2) ** 2;
+  return radius * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
+}
+
+function toRadians(value) {
+  return (value * Math.PI) / 180;
 }
 
 function groupByDate(entries) {
@@ -563,6 +690,24 @@ function toDateKey(date) {
 
 function sortNewest(a, b) {
   return new Date(b.createdAt) - new Date(a.createdAt);
+}
+
+function formatCoordsShort(coords) {
+  if (!coords) return "";
+  return `GPS ${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)}`;
+}
+
+function formatCoordsDetail(coords) {
+  if (!coords) return "";
+  const accuracy = coords.accuracy ? ` · ±${coords.accuracy}m` : "";
+  return `${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}${accuracy}`;
+}
+
+function gpsErrorMessage(error) {
+  if (error.code === error.PERMISSION_DENIED) return "ไม่ได้รับอนุญาตใช้ตำแหน่ง";
+  if (error.code === error.POSITION_UNAVAILABLE) return "อ่านตำแหน่งไม่ได้";
+  if (error.code === error.TIMEOUT) return "GPS ใช้เวลานานเกินไป";
+  return "GPS ไม่สำเร็จ";
 }
 
 function formatToday(date) {
