@@ -1,0 +1,24 @@
+{
+  "name": "Tiny Diary",
+  "short_name": "Tiny Diary",
+  "description": "A small personal diary for notes, photos, and places.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4E5CF",
+  "theme_color": "#F4E5CF",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
